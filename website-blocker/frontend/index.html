@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Kalkanı | Website Block</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glow-red {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-8">
+    <div id="app" class="max-w-5xl mx-auto space-y-8">
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div class="flex items-center space-x-4">
+                <div class="bg-red-600 p-3 rounded-2xl shadow-lg shadow-red-900/40">
+                    <i data-lucide="shield-alert" class="text-white w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-black tracking-tight">Sistem Kalkanı</h1>
+                    <p class="text-slate-400 text-sm font-medium">Güvenlik ve IP Engelleme Yönetimi</p>
+                </div>
+            </div>
+
+            <div class="glass px-6 py-4 rounded-2xl flex items-center space-x-8">
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Global Engel</p>
+                    <p id="total-blocked" class="text-2xl font-black text-red-500">...</p>
+                </div>
+                <div class="w-px h-8 bg-slate-700"></div>
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Coğrafi Kalkan</p>
+                    <p id="geo-blocked-stat" class="text-2xl font-black text-emerald-500">...</p>
+                </div>
+                <div class="w-px h-8 bg-slate-700"></div>
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 font-bold uppercase tracking-widest">Durum</p>
+                    <div id="status-div" class="flex items-center space-x-2 text-green-500 font-bold">
+                        <!-- JS fills this -->
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left: Control & Search -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- Add Block -->
+                <section class="glass p-6 rounded-3xl space-y-4 glow-red">
+                    <h2 class="text-lg font-bold flex items-center space-x-2">
+                        <i data-lucide="plus-circle" class="text-red-500 w-5 h-5"></i>
+                        <span>Yeni IP Engelle</span>
+                    </h2>
+                    <div class="space-y-3">
+                        <input id="add-ip-input" type="text" placeholder="Örn: 1.2.3.4"
+                            class="w-full bg-slate-900/50 border border-slate-700 p-4 rounded-xl outline-none focus:ring-2 focus:ring-red-500 transition-all font-mono">
+                        <button onclick="addIp()"
+                            class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center space-x-2">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                            <span>IP Engelle</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Search -->
+                <section class="glass p-6 rounded-3xl space-y-4">
+                    <h2 class="text-lg font-bold flex items-center space-x-2">
+                        <i data-lucide="search" class="text-blue-500 w-5 h-5"></i>
+                        <span>Sistemde Ara</span>
+                    </h2>
+                    <div class="relative">
+                        <input id="search-input" oninput="searchIp()" type="text" placeholder="IP kontrol et..."
+                            class="w-full bg-slate-900/50 border border-slate-700 p-4 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 transition-all font-mono text-sm">
+                        <div id="search-status" class="mt-3 text-sm font-bold flex items-center space-x-2 hidden">
+                            <!-- JS will inject status -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Geo-Fence -->
+                <section class="glass p-6 rounded-3xl space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-bold flex items-center space-x-2">
+                            <i data-lucide="globe" class="text-emerald-500 w-5 h-5"></i>
+                            <span>Coğrafi Kalkan</span>
+                        </h2>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="geo-enabled" class="sr-only peer" onchange="updateGeoFence()">
+                            <div
+                                class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 font-bold">
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="geo-countries" class="grid grid-cols-2 gap-3">
+                        <label
+                            class="flex items-center space-x-3 p-3 bg-slate-900/50 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors">
+                            <input type="checkbox" value="tr"
+                                class="geo-check rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 bg-slate-800"
+                                onchange="updateGeoFence()">
+                            <span class="text-sm"> Türkiye</span>
+                        </label>
+                        <label
+                            class="flex items-center space-x-3 p-3 bg-slate-900/50 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors">
+                            <input type="checkbox" value="de"
+                                class="geo-check rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 bg-slate-800"
+                                onchange="updateGeoFence()">
+                            <span class="text-sm"> Almanya</span>
+                        </label>
+                        <label
+                            class="flex items-center space-x-3 p-3 bg-slate-900/50 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors">
+                            <input type="checkbox" value="az"
+                                class="geo-check rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 bg-slate-800"
+                                onchange="updateGeoFence()">
+                            <span class="text-sm"> Azerbaycan</span>
+                        </label>
+                        <label
+                            class="flex items-center space-x-3 p-3 bg-slate-900/50 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors">
+                            <input type="checkbox" value="us"
+                                class="geo-check rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 bg-slate-800"
+                                onchange="updateGeoFence()">
+                            <span class="text-sm"> ABD</span>
+                        </label>
+                        <label
+                            class="flex items-center space-x-3 p-3 bg-slate-900/50 rounded-xl cursor-pointer hover:bg-slate-800 transition-colors">
+                            <input type="checkbox" value="ge"
+                                class="geo-check rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 bg-slate-800"
+                                onchange="updateGeoFence()">
+                            <span class="text-sm"> Gürcistan</span>
+                        </label>
+                    </div>
+                    <p class="text-[10px] text-slate-500 italic">Kalkan aktif edildiğinde sadece seçili ülkelerden gelen
+                        taleplere izin verilir. Diğerleri engellenir.</p>
+                </section>
+
+                <!-- Whitelist -->
+                <section class="glass p-6 rounded-3xl space-y-4">
+                    <h2 class="text-lg font-bold flex items-center space-x-2">
+                        <i data-lucide="check-circle" class="text-emerald-500 w-5 h-5"></i>
+                        <span>Güvenli Liste (Whitelist)</span>
+                    </h2>
+                    <p class="text-[10px] text-slate-400">Ülke kalkanı aktif olsa bile bu IP'lere her zaman izin
+                        verilir.</p>
+                    <div class="flex space-x-2">
+                        <input id="whitelist-input" type="text" placeholder="Kendi IP'niz..."
+                            class="flex-1 bg-slate-900/50 border border-slate-700 p-3 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-mono text-xs">
+                        <button onclick="addWhitelist()"
+                            class="bg-emerald-600 hover:bg-emerald-700 p-3 rounded-xl transition-all">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div id="whitelist-container" class="space-y-2 max-h-[150px] overflow-y-auto scrollbar-hide">
+                        <!-- JS fills this -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right: List & Logs -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Logs Table -->
+                <section class="glass rounded-3xl overflow-hidden">
+                    <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                        <h2 class="text-lg font-bold flex items-center space-x-2">
+                            <i data-lucide="history" class="text-indigo-500 w-5 h-5"></i>
+                            <span>Son Hareketler</span>
+                        </h2>
+                    </div>
+                    <div class="max-h-[300px] overflow-y-auto p-4 scrollbar-hide">
+                        <table class="w-full text-sm text-left">
+                            <tbody id="logs-list" class="divide-y divide-white/5">
+                                <!-- Logs will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Manual Blocks -->
+                <section class="glass rounded-3xl overflow-hidden">
+                    <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                        <h2 class="text-lg font-bold flex items-center space-x-2">
+                            <i data-lucide="user-minus" class="text-orange-500 w-5 h-5"></i>
+                            <span>Manuel Engellemeler</span>
+                        </h2>
+                    </div>
+                    <div id="manual-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 p-6">
+                        <!-- Manual IPs injected here -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/websiteblock/api';
+
+        async function fetchStatus() {
+            const res = await fetch(`${API_BASE}/status`);
+            const data = await res.json();
+            document.getElementById('total-blocked').textContent = data.totalBlocked.toLocaleString();
+            document.getElementById('geo-blocked-stat').textContent = data.geoEnabled ? data.geoBlocked.toLocaleString() : 'Pasif';
+
+            const statusDiv = document.getElementById('status-div');
+            statusDiv.innerHTML = `
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                </span>
+                <span>Aktif</span>
+            `;
+        }
+
+        async function fetchLogs() {
+            const res = await fetch(`${API_BASE}/logs`);
+            const logs = await res.json();
+            const list = document.getElementById('logs-list');
+            list.innerHTML = logs.map(log => {
+                let badgeClass = 'bg-slate-500/10 text-slate-400';
+                let actionText = log.action;
+
+                if (log.action === 'ADDED') { badgeClass = 'bg-red-500/10 text-red-400'; actionText = 'ENGELLENDİ'; }
+                if (log.action === 'REMOVED') { badgeClass = 'bg-green-500/10 text-green-400'; actionText = 'KALDIRILDI'; }
+                if (log.action === 'GEO_UPDATE') { badgeClass = 'bg-emerald-500/10 text-emerald-400'; actionText = 'GÜNCELLEME'; }
+                if (log.action === 'SYNC_LOG') { badgeClass = 'bg-blue-500/10 text-blue-400'; actionText = 'SİSTEM'; }
+
+                return `
+                <tr class="group hover:bg-white/5 transition-colors">
+                    <td class="py-4 pr-4">
+                        <span class="px-2 py-1 ${badgeClass} rounded text-[10px] font-bold uppercase tracking-wider">
+                            ${actionText}
+                        </span>
+                    </td>
+                    <td class="py-4 font-mono font-bold text-xs ${log.action === 'SYNC_LOG' ? 'text-slate-400' : ''}">${log.ip}</td>
+                    <td class="py-4 text-slate-500 text-[10px] text-right">${new Date(log.timestamp).toLocaleTimeString('tr-TR')}</td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        async function fetchManualBlocks() {
+            const res = await fetch(`${API_BASE}/manual-blocks`);
+            const ips = await res.json();
+            const container = document.getElementById('manual-list');
+            if (ips.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-slate-500 italic">Manuel engelleme bulunmuyor.</div>`;
+                return;
+            }
+            container.innerHTML = ips.map(ip => `
+                <div class="flex items-center justify-between p-4 bg-slate-900/50 rounded-2xl border border-slate-700/50 group hover:border-red-500/50 transition-all text-xs">
+                    <span class="font-mono font-bold tracking-tight">${ip}</span>
+                    <button onclick="removeIp('${ip}')" class="text-slate-500 hover:text-red-500 p-2 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function fetchWhitelist() {
+            const res = await fetch(`${API_BASE}/whitelist`);
+            const ips = await res.json();
+            const container = document.getElementById('whitelist-container');
+            container.innerHTML = ips.map(ip => `
+                <div class="flex items-center justify-between p-2 bg-slate-800/30 rounded-lg border border-slate-700/30 text-[10px]">
+                    <span class="font-mono">${ip}</span>
+                    <button onclick="removeWhitelist('${ip}')" class="text-slate-500 hover:text-red-500">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function addWhitelist() {
+            const input = document.getElementById('whitelist-input');
+            const ip = input.value.trim();
+            if (!ip) return;
+            await fetch(`${API_BASE}/whitelist`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip })
+            });
+            input.value = '';
+            init();
+        }
+
+        async function removeWhitelist(ip) {
+            await fetch(`${API_BASE}/whitelist/${ip}`, { method: 'DELETE' });
+            init();
+        }
+
+        async function addIp() {
+            const input = document.getElementById('add-ip-input');
+            const ip = input.value.trim();
+            if (!ip) return;
+            const res = await fetch(`${API_BASE}/manual-blocks`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip })
+            });
+            if (res.ok) {
+                input.value = '';
+                init();
+            } else {
+                const err = await res.json();
+                alert(err.error);
+            }
+        }
+
+        async function removeIp(ip) {
+            if (!confirm(`${ip} engelini kaldırmak istiyor musunuz?`)) return;
+            await fetch(`${API_BASE}/manual-blocks/${ip}`, { method: 'DELETE' });
+            init();
+        }
+
+        let searchTimeout;
+        function searchIp() {
+            clearTimeout(searchTimeout);
+            const input = document.getElementById('search-input');
+            const statusDiv = document.getElementById('search-status');
+            const ip = input.value.trim();
+
+            if (!ip) {
+                statusDiv.classList.add('hidden');
+                return;
+            }
+
+            searchTimeout = setTimeout(async () => {
+                const res = await fetch(`${API_BASE}/search/${ip}`);
+                const data = await res.json();
+                statusDiv.classList.remove('hidden');
+                if (data.found) {
+                    statusDiv.innerHTML = `<i data-lucide="alert-triangle" class="text-red-500 w-4 h-4"></i> <span class="text-red-500">Bu IP zaten engelli!</span>`;
+                } else {
+                    statusDiv.innerHTML = `<i data-lucide="check-circle" class="text-green-500 w-4 h-4"></i> <span class="text-green-500">Bu IP temiz.</span>`;
+                }
+                lucide.createIcons();
+            }, 500);
+        }
+
+        async function fetchGeoFence() {
+            const res = await fetch(`${API_BASE}/geo-fence`);
+            const data = await res.json();
+            document.getElementById('geo-enabled').checked = data.enabled;
+
+            const checks = document.querySelectorAll('.geo-check');
+            checks.forEach(check => {
+                check.checked = data.allowedCountries.includes(check.value);
+            });
+        }
+
+        async function updateGeoFence() {
+            const enabled = document.getElementById('geo-enabled').checked;
+            const allowedCountries = Array.from(document.querySelectorAll('.geo-check:checked')).map(el => el.value);
+
+            await fetch(`${API_BASE}/geo-fence`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled, allowedCountries })
+            });
+            init();
+        }
+
+        function init() {
+            fetchStatus();
+            fetchLogs();
+            fetchManualBlocks();
+            fetchWhitelist();
+            fetchGeoFence();
+            lucide.createIcons();
+        }
+
+        init();
+        setInterval(init, 30000); // 30s refresh
+    </script>
+</body>
+
+</html>

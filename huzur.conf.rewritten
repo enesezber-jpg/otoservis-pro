@@ -1,0 +1,143 @@
+server {
+    server_name enesezber.online www.enesezber.online 86.105.4.23;
+
+    root /var/www/huzur-kavanozu;
+    index index.html;
+
+    client_max_body_size 50M;
+
+    # Fix for Hub Links (Redirecting Human-Readable Names to Actual Paths)
+    location ~* ^/(Website%20Blocker|Website\ Blocker) {
+        return 301 /websiteblock;
+    }
+    location ~* ^/(OtoServis%20Pro|OtoServis\ Pro) {
+        return 301 /otoservis-pro;
+    }
+    location ~* ^/(NeuroVocab) {
+        return 301 /neurovocab;
+    }
+    location ~* ^/(İngilizce%20Kelime%20Takip|İngilizce\ Kelime\ Takip) {
+        return 301 /ingilizce-takip;
+    }
+    location ~* ^/(Huzur%20Kavanozu|Huzur\ Kavanozu) {
+        return 301 /;
+    }
+
+    # Huzur Kavanozu API
+    location /huzur-api {
+        proxy_pass http://127.0.0.1:3001/api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /neurovocab {
+        alias /var/www/neurovocab;
+        index index.html;
+        try_files $uri $uri/ /neurovocab/index.html;
+    }
+
+    location /otoservis-pro {
+        alias /var/www/otoservis-pro;
+        index index.html;
+        try_files $uri $uri/ /otoservis-pro/index.html;
+    }
+
+    location /ingilizce-takip {
+        alias /var/www/ingilizce-takip;
+        index index.html;
+        try_files $uri $uri/ /ingilizce-takip/index.html;
+    }
+
+    # İngilizce Takip API
+    location /ingilizce-takip/api {
+        proxy_pass http://127.0.0.1:5002/api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_cache_bypass $http_upgrade;
+        proxy_connect_timeout 600;
+        proxy_send_timeout 600;
+        proxy_read_timeout 600;
+        send_timeout 600;
+    }
+
+    location /otoservis-pro/api {
+        proxy_pass http://127.0.0.1:5001/api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_cache_bypass $http_upgrade;
+        proxy_connect_timeout 600;
+        proxy_send_timeout 600;
+        proxy_read_timeout 600;
+        send_timeout 600;
+    }
+
+    # Statik dosyalar için önbellek
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control 'public, no-transform';
+    }
+
+    location /map {
+        alias /var/www/server-hub/frontend/dist;
+        index index.html;
+        try_files $uri $uri/ /map/index.html;
+    }
+
+    location /websiteblock {
+        alias /var/www/website-blocker/frontend/;
+        index index.html;
+        try_files $uri $uri/ /websiteblock/index.html;
+    }
+
+    location /websiteblock/api/ {
+        proxy_pass http://localhost:5003/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    location /api {
+        proxy_pass http://localhost:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/enesezber.online/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/enesezber.online/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+}
+
+server {
+    listen 80;
+    server_name enesezber.online www.enesezber.online 86.105.4.23;
+    return 301 https://enesezber.online$request_uri;
+}
